@@ -74,6 +74,7 @@ class Application(Base, TimestampMixin):
 
     # Параметры свадьбы
     wedding_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    city: Mapped[str | None] = mapped_column(String(128), nullable=True)
     guest_count: Mapped[int | None] = mapped_column(Integer, nullable=True)
     budget: Mapped[Decimal | None] = mapped_column(Numeric(12, 2), nullable=True)
     style: Mapped[str | None] = mapped_column(String(128), nullable=True)
