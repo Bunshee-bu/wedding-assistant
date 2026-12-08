@@ -18,6 +18,7 @@
                 {% if admin_username %}
                     <a href="/admin/applications" class="nav-link {% if request.url.path.startswith('/admin/applications') %}active{% endif %}">Заявки</a>
                     <a href="/" class="nav-link {% if request.url.path == '/' %}active{% endif %}">Дашборд</a>
+                    <a href="/analytics" class="nav-link {% if request.url.path.startswith('/analytics') %}active{% endif %}">Аналитика</a>
                     <form action="/auth/logout" method="post" style="display:inline;">
                         <button type="submit" class="nav-link btn-logout">Выход</button>
                     </form>

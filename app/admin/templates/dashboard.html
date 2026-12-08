@@ -152,7 +152,7 @@
             <td><a href="/admin/applications/{{ app.id }}" class="btn-view">№{{ app.id }}</a></td>
             <td>{{ app.bride_name }} и {{ app.groom_name }}</td>
             <td>{{ app.wedding_date.strftime('%d.%m.%Y') if app.wedding_date else '—' }}</td>
-            <td><span class="status-badge status-{{ app.status }}">{{ stats.status_labels.get(app.status, app.status) if stats.status_labels else app.status }}</span></td>
+            <td><span class="status-badge status-{{ app.status }}">{{ status_labels.get(app.status, app.status) }}</span></td>
             <td>{{ app.created_at.strftime('%d.%m.%Y %H:%M') if app.created_at else '—' }}</td>
         </tr>
         {% endfor %}
@@ -184,7 +184,7 @@
             <td>{{ app.bride_name }} и {{ app.groom_name }}</td>
             <td>{{ app.wedding_date.strftime('%d.%m.%Y') if app.wedding_date else '—' }}</td>
             <td>{{ app.city or '—' }}</td>
-            <td><span class="status-badge status-{{ app.status }}">{{ stats.status_labels.get(app.status, app.status) if stats.status_labels else app.status }}</span></td>
+            <td><span class="status-badge status-{{ app.status }}">{{ status_labels.get(app.status, app.status) }}</span></td>
         </tr>
         {% endfor %}
     </tbody>

@@ -1,6 +1,10 @@
-"""Роутер управления заявками: список, детали, изменение статуса."""
+"""Роутер управления заявками: список, экспорт CSV, детали, изменение статуса."""
 
-from fastapi import APIRouter, Cookie, Depends, Form, Request, Response
+import csv
+import io
+from datetime import date
+
+from fastapi import APIRouter, Cookie, Depends, Form, Query, Request, Response
 from fastapi.responses import HTMLResponse, RedirectResponse
 from starlette import status
 
@@ -16,7 +20,14 @@ from app.admin.routers.dashboard import get_current_admin_or_redirect
 from app.admin.services.applications import (
     get_application_by_id,
     list_applications,
+    list_applications_for_export,
     update_application_status,
+)
+from app.admin.statuses import STATUS_LABELS
+from app.bot.utils.formatting import (
+    format_budget,
+    format_phone_ru,
+    format_status_ru,
 )
 from app.config import settings
 from app.database import get_db
@@ -26,15 +37,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 router = APIRouter()
 
-# Человекочитаемые названия статусов
-STATUS_LABELS = {
-    ApplicationStatus.NEW: "Новая",
-    ApplicationStatus.CONFIRMED: "Подтверждена",
-    ApplicationStatus.IN_PROGRESS: "В работе",
-    ApplicationStatus.COMPLETED: "Завершена",
-    ApplicationStatus.CANCELLED: "Отменённая",
-}
-
 # Статусы, доступные для выбора в форме изменения
 STATUSES_FOR_SELECT = [
     (ApplicationStatus.NEW, STATUS_LABELS[ApplicationStatus.NEW]),
@@ -43,6 +45,67 @@ STATUSES_FOR_SELECT = [
     (ApplicationStatus.COMPLETED, STATUS_LABELS[ApplicationStatus.COMPLETED]),
     (ApplicationStatus.CANCELLED, STATUS_LABELS[ApplicationStatus.CANCELLED]),
 ]
+
+# Заголовки CSV-файла на русском языке
+CSV_HEADERS = [
+    "№ заявки",
+    "Молодожёны",
+    "Дата свадьбы",
+    "Город",
+    "Количество гостей",
+    "Бюджет",
+    "Стиль свадьбы",
+    "Телефон",
+    "Электронная почта",
+    "Пожелания",
+    "Статус",
+    "Дата поступления",
+]
+
+# Символы, с которых могут начинаться опасные формулы в электронных таблицах
+CSV_FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r", "\n")
+
+
+def _sanitize_csv_value(value: object) -> str:
+    """Безопасно преобразует значение для записи в CSV.
+
+    Пустые значения (None и пустая строка) превращаются в пустую ячейку.
+    Значения, начинающиеся с символов формул, получают апостроф в начале,
+    чтобы Excel и LibreOffice не интерпретировали их как формулы.
+    """
+    if value is None:
+        return ""
+    text = str(value)
+    if text.startswith(CSV_FORMULA_PREFIXES):
+        return "'" + text
+    return text
+
+
+def _application_to_csv_row(app) -> list[str]:
+    """Формирует строку CSV с русскоязычными и человекочитаемыми данными."""
+    names = " и ".join(part for part in (app.bride_name, app.groom_name) if part)
+    return [
+        _sanitize_csv_value(app.id),
+        _sanitize_csv_value(names),
+        _sanitize_csv_value(
+            app.wedding_date.strftime("%d.%m.%Y") if app.wedding_date else ""
+        ),
+        _sanitize_csv_value(app.city),
+        _sanitize_csv_value(
+            app.guest_count if app.guest_count is not None else ""
+        ),
+        _sanitize_csv_value(
+            format_budget(app.budget) if app.budget is not None else ""
+        ),
+        _sanitize_csv_value(app.style),
+        _sanitize_csv_value(format_phone_ru(app.phone) if app.phone else ""),
+        _sanitize_csv_value(app.email),
+        _sanitize_csv_value(app.additional_wishes),
+        _sanitize_csv_value(format_status_ru(app.status)),
+        _sanitize_csv_value(
+            app.created_at.strftime("%d.%m.%Y %H:%M") if app.created_at else ""
+        ),
+    ]
 
 
 @router.get("/applications", response_class=HTMLResponse, response_model=None)
@@ -89,6 +152,52 @@ async def applications_list(
             "statuses": ApplicationStatus.choices(),
             "sort_by": sort_by,
             "sort_order": sort_order,
+        },
+    )
+
+
+# Маршрут экспорта объявлен до динамического /applications/{application_id},
+# иначе FastAPI попытается обработать слово "export" как ID заявки.
+@router.get("/applications/export", response_class=Response, response_model=None)
+async def export_applications_csv(
+    search: str | None = None,
+    status_filter: str | None = Query(default=None, alias="status"),
+    sort_by: str = "created_at",
+    sort_order: str = "desc",
+    current_admin: Admin | RedirectResponse = Depends(get_current_admin_or_redirect),
+) -> Response | RedirectResponse:
+    """Экспортирует все подходящие заявки в CSV-файл.
+
+    Учитывает текущие параметры поиска, фильтрации и сортировки,
+    но не применяет пагинацию. Доступен только авторизованному
+    администратору: при отсутствии сессии выполняется редирект на вход.
+    """
+    if isinstance(current_admin, RedirectResponse):
+        return current_admin
+
+    applications = await list_applications_for_export(
+        search=search,
+        status=status_filter,
+        sort_by=sort_by,
+        sort_order=sort_order,
+    )
+
+    # StringIO с newline="" корректно формирует строки CSV на любой платформе
+    output = io.StringIO(newline="")
+    writer = csv.writer(output, delimiter=";", lineterminator="\r\n")
+    writer.writerow(CSV_HEADERS)
+    for app in applications:
+        writer.writerow(_application_to_csv_row(app))
+
+    # BOM в начале файла помогает Excel определить кодировку UTF-8
+    content = ("\ufeff" + output.getvalue()).encode("utf-8")
+    filename = f"applications_{date.today().isoformat()}.csv"
+    return Response(
+        content=content,
+        media_type="text/csv; charset=utf-8",
+        headers={
+            "Content-Disposition": f'attachment; filename="{filename}"',
+            "X-Content-Type-Options": "nosniff",
         },
     )
 

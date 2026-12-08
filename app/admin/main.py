@@ -17,7 +17,7 @@ from starlette import status
 
 from app.admin import templates
 from app.admin.auth import decode_session_token
-from app.admin.routers import applications, auth, dashboard
+from app.admin.routers import analytics, applications, auth, dashboard
 from app.bot.utils.formatting import format_budget
 from app.config import settings
 
@@ -42,6 +42,7 @@ templates.env.filters["format_budget"] = format_budget
 # Подключение роутеров
 app.include_router(auth.router, prefix="/auth")
 app.include_router(dashboard.router)
+app.include_router(analytics.router)
 app.include_router(applications.router, prefix="/admin")
 
 

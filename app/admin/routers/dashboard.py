@@ -8,6 +8,7 @@ from app.admin import templates
 from app.admin.auth import SESSION_COOKIE_NAME, decode_session_token
 from app.admin.dependencies import get_db
 from app.admin.services.dashboard import get_dashboard_stats
+from app.admin.statuses import STATUS_LABELS
 from app.config import settings
 from app.models.admin import Admin
 from sqlalchemy import select
@@ -65,5 +66,6 @@ async def dashboard(
             "organizer_name": settings.ORGANIZER_NAME,
             "admin_username": current_admin.username,
             "stats": stats,
+            "status_labels": STATUS_LABELS,
         },
     )

@@ -64,6 +64,24 @@
     .btn-reset:hover {
         background: #f5f5f5;
     }
+    .btn-export {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        background: #70263D;
+        color: #ffffff;
+        border: 1px solid #70263D;
+        padding: 12px 20px;
+        border-radius: 8px;
+        font-size: 14px;
+        font-weight: 600;
+        text-decoration: none;
+        transition: background 0.2s ease, border-color 0.2s ease;
+    }
+    .btn-export:hover {
+        background: #5a1e31;
+        border-color: #5a1e31;
+    }
     .pagination {
         display: flex;
         justify-content: center;
@@ -203,6 +221,9 @@
     {% if search or status_filter %}
         <a href="/admin/applications" class="btn-reset">Сбросить фильтры</a>
     {% endif %}
+    <a href="/admin/applications/export?search={{ search|urlencode }}&status={{ status_filter|urlencode }}&sort_by={{ sort_by|urlencode }}&sort_order={{ sort_order|urlencode }}" class="btn-export">
+        ⬇ Экспорт CSV
+    </a>
 </div>
 
 <div class="results-info">
