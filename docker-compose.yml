@@ -1,0 +1,53 @@
+# Docker Compose для Bushee Wedding.
+# Подробная инструкция по запуску — в README.md, раздел «Запуск в Docker».
+
+# Общие настройки обоих сервисов: один образ, общий .env и общий volume с БД.
+x-common: &common
+  image: bushee-wedding:latest
+  build:
+    context: .
+    dockerfile: Dockerfile
+  # Переменные окружения берутся из существующего .env на хосте.
+  # Сам файл .env не копируется в образ (исключён в .dockerignore).
+  env_file:
+    - .env
+  environment:
+    # Переопределяем путь к БД, чтобы оба контейнера работали с общим volume.
+    # Четыре косые черты означают абсолютный путь /app/data/wedding.db.
+    DATABASE_URL: "sqlite+aiosqlite:////app/data/wedding.db"
+  volumes:
+    # Именованный volume с общей SQLite-БД для бота и веб-панели.
+    - wedding_data:/app/data
+  restart: unless-stopped
+
+services:
+  # Веб-панель администратора: доступна только с компьютера через 127.0.0.1.
+  web:
+    <<: *common
+    command: ["uvicorn", "app.admin.main:app", "--host", "0.0.0.0", "--port", "8000"]
+    ports:
+      - "127.0.0.1:8000:8000"
+    healthcheck:
+      # Безопасная проверка только локального /health, без секретов и внешних утилит.
+      test:
+        - "CMD"
+        - "python"
+        - "-c"
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  # Telegram-бот. Запускается после того, как веб-панель инициализирует общую БД.
+  bot:
+    <<: *common
+    command: ["python", "-m", "app.bot.main"]
+    depends_on:
+      web:
+        condition: service_healthy
+
+volumes:
+  # Явное имя сохраняет данные между перезапусками и пересборками.
+  wedding_data:
+    name: bushee_wedding_data

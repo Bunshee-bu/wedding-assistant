@@ -60,6 +60,16 @@ async def lifespan(app: FastAPI):
 app.router.lifespan_context = lifespan
 
 
+@app.get("/health", include_in_schema=False)
+async def health() -> dict[str, str]:
+    """Проверка работоспособности для Docker healthcheck.
+
+    Возвращает только общий статус сервиса и не раскрывает
+    конфигурацию, секреты или данные клиентов.
+    """
+    return {"status": "ok"}
+
+
 @app.get("/favicon.ico", include_in_schema=False)
 async def favicon() -> RedirectResponse:
     """Отдаёт favicon в цвете бургунди."""

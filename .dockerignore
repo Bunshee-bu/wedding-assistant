@@ -1,0 +1,47 @@
+# Секреты и локальная конфигурация — никогда не попадают в образ
+.env
+.env.*
+!.env.example
+
+# Git и служебные файлы IDE/ОС
+.git
+.gitignore
+.idea/
+.vscode/
+.DS_Store
+
+# Виртуальные окружения и кеши Python
+.venv/
+venv/
+env/
+ENV/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.tox/
+*.egg-info/
+.eggs/
+build/
+dist/
+
+# Локальные базы данных и тестовые файлы
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+test_*.db*
+
+# Логи и временные файлы
+*.log
+*.tmp
+
+# Документация и файлы Docker, не нужные внутри образа
+README.md
+AGENTS.md
+Dockerfile
+docker-compose.yml
+.dockerignore
