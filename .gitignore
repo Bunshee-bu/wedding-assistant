@@ -1,0 +1,50 @@
+# Переменные окружения и секреты
+# Скопируйте этот файл в .env и замените примерные значения на реальные.
+# .env не попадает в Git (см. .gitignore).
+
+.env
+.env.local
+.env.*.local
+
+# Виртуальное окружение
+venv/
+.venv/
+env/
+ENV/
+
+# Кеш Python
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.tox/
+
+# Файлы базы данных SQLite
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+
+# Системные файлы macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Логи
+*.log
+
+# Дистрибутивы и сборка
+dist/
+build/
+*.egg-info/
+.eggs/
