@@ -23,6 +23,8 @@ from app.db.base import Base
 from app.models.admin import Admin  # noqa: F401
 from app.models.application import Application  # noqa: F401
 
+from app.admin.auth import hash_password
+
 logger = logging.getLogger(__name__)
 
 # Движок SQLAlchemy для SQLite (async через aiosqlite).
@@ -76,6 +78,25 @@ async def init_db() -> None:
     """
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
+
+    # Автоматически создаём администратора из настроек окружения,
+    # если запись ещё не существует.
+    async with async_session() as session:
+        from sqlalchemy import select
+
+        result = await session.execute(select(Admin).where(Admin.username == settings.ADMIN_USERNAME))
+        admin = result.scalar_one_or_none()
+        if admin is None:
+            session.add(
+                Admin(
+                    username=settings.ADMIN_USERNAME,
+                    hashed_password=hash_password(settings.ADMIN_PASSWORD),
+                    is_active=True,
+                )
+            )
+            await session.commit()
+            logger.info("Администратор создан из настроек окружения")
+
     logger.info("База данных инициализирована: таблицы созданы через create_all")
     await engine.dispose()
 

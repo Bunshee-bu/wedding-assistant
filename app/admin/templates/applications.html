@@ -1,0 +1,259 @@
+{% extends "base.html" %}
+
+{% block title %}Заявки — {{ brand_name }}{% endblock %}
+{% block body_class %}applications-page{% endblock %}
+
+{% block extra_head %}
+<style>
+    .toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 16px;
+        align-items: center;
+        margin-bottom: 24px;
+        background: #ffffff;
+        padding: 20px;
+        border-radius: 16px;
+        border: 1px solid #e8e2e6;
+    }
+    .search-group {
+        flex: 1 1 280px;
+        position: relative;
+    }
+    .search-group input {
+        width: 100%;
+        padding: 12px 44px 12px 16px;
+        border: 1px solid #d8ced4;
+        border-radius: 8px;
+        font-size: 14px;
+        font-family: inherit;
+        box-sizing: border-box;
+    }
+    .search-group::before {
+        content: "🔍";
+        position: absolute;
+        right: 14px;
+        top: 50%;
+        transform: translateY(-50%);
+        font-size: 16px;
+        opacity: 0.6;
+    }
+    .filter-group, .sort-group {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+    }
+    .filter-group select, .sort-group select {
+        padding: 12px 16px;
+        border: 1px solid #d8ced4;
+        border-radius: 8px;
+        font-size: 14px;
+        font-family: inherit;
+        background: #ffffff;
+    }
+    .btn-reset {
+        background: transparent;
+        border: 1px solid #d8ced4;
+        color: #6b6b6b;
+        padding: 12px 20px;
+        border-radius: 8px;
+        font-size: 14px;
+        font-family: inherit;
+        cursor: pointer;
+    }
+    .btn-reset:hover {
+        background: #f5f5f5;
+    }
+    .pagination {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 8px;
+        margin-top: 28px;
+    }
+    .pagination a, .pagination span {
+        padding: 10px 16px;
+        border: 1px solid #e8e2e6;
+        border-radius: 8px;
+        font-size: 14px;
+        color: #333;
+        text-decoration: none;
+    }
+    .pagination a:hover {
+        border-color: #70263D;
+        color: #70263D;
+    }
+    .pagination .current {
+        background: #70263D;
+        color: #ffffff;
+        border-color: #70263D;
+    }
+    .applications-table {
+        width: 100%;
+        border-collapse: collapse;
+        background: #ffffff;
+        border-radius: 16px;
+        overflow: hidden;
+        border: 1px solid #e8e2e6;
+    }
+    .applications-table th {
+        text-align: left;
+        padding: 14px 18px;
+        font-size: 13px;
+        font-weight: 600;
+        color: #8a8a8a;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        background: #faf8f9;
+        border-bottom: 1px solid #e8e2e6;
+    }
+    .applications-table td {
+        padding: 16px 18px;
+        font-size: 15px;
+        color: #333;
+        border-bottom: 1px solid #f0eded;
+    }
+    .applications-table tr:last-child td {
+        border-bottom: none;
+    }
+    .applications-table tr:hover td {
+        background: #faf8f9;
+    }
+    .status-badge {
+        display: inline-block;
+        padding: 6px 12px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+    }
+    .status-new { background: #fdecef; color: #70263D; }
+    .status-confirmed { background: #e8f3ec; color: #2d6a4f; }
+    .status-in_progress { background: #fff4e0; color: #b45309; }
+    .status-completed { background: #e3eafd; color: #1d4ed8; }
+    .status-cancelled { background: #f1e6e8; color: #8a8a8a; }
+    .btn-view {
+        color: #70263D;
+        text-decoration: none;
+        font-weight: 600;
+        font-size: 14px;
+    }
+    .btn-view:hover {
+        text-decoration: underline;
+    }
+    .empty-state {
+        text-align: center;
+        padding: 60px 24px;
+        color: #8a8a8a;
+    }
+    .empty-state h3 {
+        color: #333;
+        margin-bottom: 8px;
+    }
+    .results-info {
+        font-size: 14px;
+        color: #8a8a8a;
+        margin-bottom: 16px;
+    }
+    .sort-select {
+        min-width: 180px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="toolbar">
+    <div class="search-group">
+        <form method="get" action="/admin/applications">
+            <input type="text" name="search" value="{{ search }}" placeholder="Поиск по именам, городу, телефону...">
+            <input type="hidden" name="page" value="1">
+            <button type="submit" style="position:absolute; right:0; top:0; bottom:0; width:40px; background:none; border:none; cursor:pointer; font-size:16px; opacity:0.6;">🔍</button>
+        </form>
+    </div>
+    <div class="filter-group">
+        <form method="get" action="/admin/applications">
+            <select name="status" onchange="this.form.submit()">
+                <option value="">Все статусы</option>
+                {% for s in statuses %}
+                <option value="{{ s }}" {% if status_filter == s %}selected{% endif %}>{{ status_labels.get(s, s) }}</option>
+                {% endfor %}
+            </select>
+            <input type="hidden" name="page" value="1">
+            {% if search %}<input type="hidden" name="search" value="{{ search }}">{% endif %}
+            {% if sort_by %}<input type="hidden" name="sort_by" value="{{ sort_by }}">{% endif %}
+            {% if sort_order %}<input type="hidden" name="sort_order" value="{{ sort_order }}">{% endif %}
+        </form>
+    </div>
+    <div class="sort-group">
+        <form method="get" action="/admin/applications">
+            <select name="sort_by" class="sort-select" onchange="this.form.submit()">
+                <option value="created_at" {% if sort_by == 'created_at' %}selected{% endif %}>По дате поступления</option>
+                <option value="wedding_date" {% if sort_by == 'wedding_date' %}selected{% endif %}>По дате свадьбы</option>
+            </select>
+            <select name="sort_order" onchange="this.form.submit()">
+                <option value="desc" {% if sort_order == 'desc' %}selected{% endif %}>По убыванию</option>
+                <option value="asc" {% if sort_order == 'asc' %}selected{% endif %}>По возрастанию</option>
+            </select>
+            <input type="hidden" name="page" value="1">
+            {% if search %}<input type="hidden" name="search" value="{{ search }}">{% endif %}
+            {% if status_filter %}<input type="hidden" name="status" value="{{ status_filter }}">{% endif %}
+        </form>
+    </div>
+    {% if search or status_filter %}
+        <a href="/admin/applications" class="btn-reset">Сбросить фильтры</a>
+    {% endif %}
+</div>
+
+<div class="results-info">
+    Показано с {{ (page - 1) * page_size + 1 if applications else 0 }} по {{ ([page * page_size, total] | min) if applications else 0 }} из {{ total }}
+</div>
+
+{% if applications %}
+<table class="applications-table">
+    <thead>
+        <tr>
+            <th>№ заявки</th>
+            <th>Молодожёны</th>
+            <th>Дата свадьбы</th>
+            <th>Город</th>
+            <th>Гостей</th>
+            <th>Бюджет</th>
+            <th>Статус</th>
+            <th>Поступила</th>
+            <th>Действие</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for app in applications %}
+        <tr>
+            <td><a href="/admin/applications/{{ app.id }}" class="btn-view">№{{ app.id }}</a></td>
+            <td>{{ app.bride_name }} и {{ app.groom_name }}</td>
+            <td>{{ app.wedding_date.strftime('%d.%m.%Y') if app.wedding_date else '—' }}</td>
+            <td>{{ app.city or '—' }}</td>
+            <td>{{ app.guest_count or '—' }}</td>
+            <td>{{ app.budget|format_budget if app.budget else '—' }}</td>
+            <td><span class="status-badge status-{{ app.status }}">{{ status_labels.get(app.status, app.status) }}</span></td>
+            <td>{{ app.created_at.strftime('%d.%m.%Y %H:%M') if app.created_at else '—' }}</td>
+            <td><a href="/admin/applications/{{ app.id }}" class="btn-view">Подробнее →</a></td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+<div class="pagination">
+    {% if has_prev %}
+        <a href="?page={{ page - 1 }}{% if search %}&search={{ search }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}{% if sort_by %}&sort_by={{ sort_by }}{% endif %}{% if sort_order %}&sort_order={{ sort_order }}{% endif %}">← Назад</a>
+    {% endif %}
+    <span class="current">Страница {{ page }} из {{ total_pages }}</span>
+    {% if has_next %}
+        <a href="?page={{ page + 1 }}{% if search %}&search={{ search }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}{% if sort_by %}&sort_by={{ sort_by }}{% endif %}{% if sort_order %}&sort_order={{ sort_order }}{% endif %}">Вперед →</a>
+    {% endif %}
+</div>
+{% else %}
+<div class="empty-state">
+    <h3>Заявок не найдено</h3>
+    <p>Попробуйте изменить поисковый запрос или фильтры.</p>
+</div>
+{% endif %}
+{% endblock %}

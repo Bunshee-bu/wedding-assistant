@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+
+{% block title %}Вход — {{ brand_name }}{% endblock %}
+{% block body_class %}auth-page{% endblock %}
+
+{% block extra_head %}
+<style>
+    .auth-wrapper {
+        min-height: calc(100vh - 160px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    .auth-card {
+        background: #ffffff;
+        border: 1px solid #e8e2e6;
+        border-radius: 16px;
+        padding: 40px 32px;
+        width: 100%;
+        max-width: 400px;
+        box-shadow: 0 8px 32px rgba(112, 38, 61, 0.08);
+    }
+    .auth-card h1 {
+        color: #70263D;
+        font-size: 24px;
+        margin: 0 0 8px;
+        font-weight: 700;
+    }
+    .auth-card p.subtitle {
+        color: #6b6b6b;
+        font-size: 14px;
+        margin: 0 0 28px;
+    }
+    .form-group {
+        margin-bottom: 20px;
+    }
+    .form-group label {
+        display: block;
+        margin-bottom: 8px;
+        font-weight: 500;
+        color: #333;
+        font-size: 14px;
+    }
+    .form-group input {
+        width: 100%;
+        padding: 12px 16px;
+        border: 1px solid #d8ced4;
+        border-radius: 8px;
+        font-size: 15px;
+        font-family: inherit;
+        box-sizing: border-box;
+    }
+    .form-group input:focus {
+        outline: none;
+        border-color: #70263D;
+        box-shadow: 0 0 0 3px rgba(112, 38, 61, 0.1);
+    }
+    .btn-submit {
+        width: 100%;
+        background: #70263D;
+        color: #ffffff;
+        border: none;
+        padding: 14px;
+        border-radius: 8px;
+        font-size: 15px;
+        font-weight: 600;
+        font-family: inherit;
+        cursor: pointer;
+        margin-top: 8px;
+    }
+    .btn-submit:hover {
+        background: #5a1e31;
+    }
+    .btn-submit:active {
+        transform: translateY(1px);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="auth-wrapper">
+    <div class="auth-card">
+        <h1>Вход в панель</h1>
+        <p class="subtitle">Управление заявками {{ brand_name }}</p>
+
+        {% if error %}
+            <div class="alert alert-error" style="margin-bottom: 20px;">{{ error }}</div>
+        {% endif %}
+
+        <form method="post" action="/auth/login">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+            <div class="form-group">
+                <label for="username">Имя пользователя</label>
+                <input type="text" id="username" name="username" required autocomplete="username">
+            </div>
+
+            <div class="form-group">
+                <label for="password">Пароль</label>
+                <input type="password" id="password" name="password" required autocomplete="current-password">
+            </div>
+
+            <button type="submit" class="btn-submit">Войти</button>
+        </form>
+    </div>
+</div>
+{% endblock %}
